@@ -1,0 +1,5 @@
+creation_rules:
+   - path_regex: \.sops\.yaml$
+     unencrypted: true
+   - path_regex: .*\.yaml
+     age: "age19y7mkgyt3jcxuvyxme2fk2vy4r8js8xquhjy3dyjmar8pzjkhgaschsujf"  # Your public key

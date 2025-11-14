@@ -1,0 +1,56 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: bitnami
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  url: https://charts.bitnami.com/bitnami
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wordpress
+---
+# Encrypted secrets will be stored here after SOPS encryption
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+  namespace: wordpress
+  labels:
+    app.kubernetes.io/part-of: wordpress
+type: Opaque
+data:
+  # These will be encrypted with SOPS
+  # mysql-root-password: <encrypted>
+  # mysql-password: <encrypted>
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mysql
+  namespace: wordpress
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: mysql
+      version: "9.x.x"
+      sourceRef:
+        kind: HelmRepository
+        name: bitnami
+      interval: 1m
+  targetNamespace: wordpress
+  values:
+    auth:
+      rootPasswordSecretKey: mysql-root-password
+      database: wordpress
+      username: wordpress
+      passwordSecretKey: mysql-password
+    architecture: standalone
+    primary:
+      persistence:
+        enabled: true
+        size: 8Gi

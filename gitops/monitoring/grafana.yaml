@@ -1,0 +1,52 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: grafana
+      version: "8.x.x"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+      interval: 1m
+  targetNamespace: monitoring
+  values:
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: true
+      hosts:
+        - app-monitor.local
+      ingressClassName: nginx
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+          - name: Loki
+            type: loki
+            url: http://loki:3100
+            access: proxy
+            isDefault: true
+    dashboardProviders:
+      dashboardproviders.yaml:
+        apiVersion: 1
+        providers:
+          - name: 'default'
+            orgId: 1
+            folder: 'WordPress'
+            type: file
+            disableDeletion: false
+            editable: true
+            options:
+              path: /var/lib/grafana/dashboards/default
+    dashboards:
+      default:
+        wordpress-logs:
+          gnetId: 14975  # Generic logs dashboard
+          revision: 1
+          datasource: Loki

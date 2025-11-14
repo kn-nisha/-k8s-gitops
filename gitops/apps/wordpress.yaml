@@ -1,0 +1,64 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: bitnami
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  url: https://charts.bitnami.com/bitnami
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: wordpress
+  namespace: wordpress
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: wordpress
+      version: "18.x.x"
+      sourceRef:
+        kind: HelmRepository
+        name: bitnami
+      interval: 1m
+  targetNamespace: wordpress
+  values:
+    wordpressUsername: admin
+    wordpressBlogName: My Blog
+    # Password will be set via secret
+    mysql:
+      enabled: true  # We're using external MySQL
+      architecture: standalone
+      auth:
+        rootPassword: ""
+        database: wordpress
+        username: wordpress
+        password: ""
+      primary:
+        service:
+          port: 3306
+    # External MySQL configuration
+    externalDatabase:
+      host: mysql-primary.wordpress.svc.cluster.local
+      user: wordpress
+      database: wordpress
+      port: 3306
+      existingSecret: mysql-secret
+      existingSecretPasswordKey: mysql-password
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: true
+      hostname: app.local
+      tls: false
+      ingressClassName: nginx
+    # Resource limits for demo
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
